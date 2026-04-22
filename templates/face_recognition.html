@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Face Recognition - Student Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2f3b52;
+        }
+        .navbar {
+            background: #0f2757;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .navbar .user-info span {
+            font-weight: 500;
+        }
+        .navbar .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        .navbar .logout-btn:hover {
+            background: #c82333;
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 80px;
+            width: 250px;
+            height: calc(100vh - 80px);
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 2rem 0;
+        }
+        .sidebar nav ul {
+            list-style: none;
+        }
+        .sidebar nav ul li {
+            margin: 0.5rem 0;
+        }
+        .sidebar nav ul li a {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            color: #2f3b52;
+            text-decoration: none;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .sidebar nav ul li a:hover,
+        .sidebar nav ul li a.active {
+            background: #e3f2fd;
+            color: #0f2757;
+            border-right: 4px solid #0f2757;
+        }
+        .sidebar nav ul li a i {
+            margin-right: 1rem;
+            font-size: 1.2rem;
+            width: 20px;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+        }
+        .recognition-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .recognition-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .recognition-header h1 {
+            color: #0f2757;
+            margin-bottom: 0.5rem;
+        }
+        .recognition-header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        .recognition-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .upload-section {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            background: #f8f9fa;
+        }
+        .upload-section h3 {
+            color: #0f2757;
+            margin-bottom: 1rem;
+        }
+        .upload-options {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .upload-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+        .upload-btn:hover {
+            background: #5a6268;
+        }
+        .upload-btn.active {
+            background: #0f2757;
+        }
+        .file-upload-section,
+        .camera-section {
+            margin-top: 1rem;
+        }
+        .camera-section video,
+        .camera-section canvas {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            max-width: 100%;
+            height: auto;
+        }
+        .photo-preview {
+            margin-top: 1rem;
+            text-align: center;
+        }
+        .photo-preview img {
+            max-width: 300px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #0f2757;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0a1f4a;
+            transform: translateY(-2px);
+        }
+        .result-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+            text-align: center;
+        }
+        .result-section.success {
+            border-left: 4px solid #28a745;
+        }
+        .result-section.error {
+            border-left: 4px solid #dc3545;
+        }
+        .student-result {
+            display: inline-block;
+            text-align: left;
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+        .student-photo {
+            width: 120px;
+            height: 120px;
+            border-radius: 8px;
+            object-fit: cover;
+            float: right;
+            margin-left: 1rem;
+            border: 2px solid #ddd;
+        }
+        .student-details h3 {
+            color: #0f2757;
+            margin-bottom: 1rem;
+        }
+        .student-details p {
+            margin: 0.5rem 0;
+            color: #666;
+        }
+        .message {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .hidden {
+            display: none;
+        }
+        .processing {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        .processing i {
+            font-size: 2rem;
+            display: block;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <h1>📚 Student Management System</h1>
+        <div class="user-info">
+            <span>Welcome, {{ current_user.username }}!</span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <nav>
+            <ul>
+                <li><a href="/"><i>🏠</i>Dashboard</a></li>
+                <li><a href="/students"><i>👥</i>View Students</a></li>
+                <li><a href="/add_student"><i>➕</i>Add Student</a></li>
+                <li><a href="/search"><i>🔍</i>Search Student</a></li>
+                <li><a href="/face_recognition" class="active"><i>👤</i>Face Detection</a></li>
+                <li><a href="/attendance"><i>📋</i>Mark Attendance</a></li>
+                <li><a href="/attendance_report"><i>📊</i>Attendance Report</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="recognition-container">
+            <div class="recognition-header">
+                <h1>Face Detection</h1>
+                <p>Upload a photo to detect faces in images</p>
+            </div>
+
+            <div class="recognition-card">
+                <form action="/face_recognition" method="POST" enctype="multipart/form-data" id="recognitionForm">
+                    <div class="upload-section">
+                        <h3>📸 Upload Photo for Face Detection</h3>
+                        <div class="upload-options">
+                            <button type="button" class="upload-btn" id="uploadBtn">📁 Upload File</button>
+                            <button type="button" class="upload-btn" id="cameraBtn">📷 Use Camera</button>
+                        </div>
+
+                        <div class="file-upload-section hidden">
+                            <input type="file" id="photo" name="photo" accept="image/*" required>
+                        </div>
+
+                        <div class="camera-section hidden">
+                            <video id="cameraStream" width="400" height="300" autoplay style="display: block;"></video>
+                            <canvas id="cameraCapture" width="400" height="300" style="display: none;"></canvas>
+                            <br>
+                            <button type="button" class="upload-btn" id="takePhoto">📸 Take Photo</button>
+                            <button type="button" class="upload-btn" id="closeCamera">❌ Close Camera</button>
+                        </div>
+
+                        <input type="hidden" name="photo_data" id="photo_data">
+                        <div class="photo-preview" id="photoPreview"></div>
+                    </div>
+
+                    <div style="text-align: center;">
+                        <button type="submit" class="btn btn-primary" id="recognizeBtn">
+                            <i>🔍</i>Recognize Face
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {% if message %}
+            <div class="result-section {{ 'success' if success else 'error' }}">
+                {% if success %}
+                    <div class="message success">{{ message }}</div>
+                    <p>Face detection completed successfully! The uploaded image contains detectable faces.</p>
+                {% else %}
+                    <div class="message error">{{ message }}</div>
+                    <p>Try uploading a different photo with clearer face visibility.</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Photo upload/camera functionality
+        const uploadBtn = document.getElementById('uploadBtn');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const uploadSection = document.querySelector('.file-upload-section');
+        const cameraSection = document.querySelector('.camera-section');
+        const video = document.getElementById('cameraStream');
+        const canvas = document.getElementById('cameraCapture');
+        const photoDataInput = document.getElementById('photo_data');
+        const photoPreview = document.getElementById('photoPreview');
+        const recognizeBtn = document.getElementById('recognizeBtn');
+        let stream;
+
+        uploadBtn.addEventListener('click', () => {
+            uploadBtn.classList.add('active');
+            cameraBtn.classList.remove('active');
+            uploadSection.classList.remove('hidden');
+            cameraSection.classList.add('hidden');
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+        });
+
+        cameraBtn.addEventListener('click', async () => {
+            cameraBtn.classList.add('active');
+            uploadBtn.classList.remove('active');
+            cameraSection.classList.remove('hidden');
+            uploadSection.classList.add('hidden');
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+                video.srcObject = stream;
+            } catch (err) {
+                alert('Camera access denied or unavailable: ' + err.message);
+            }
+        });
+
+        document.getElementById('takePhoto').addEventListener('click', () => {
+            if (!stream) {
+                alert('Open the camera first.');
+                return;
+            }
+
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const data = canvas.toDataURL('image/jpeg', 0.9);
+            photoDataInput.value = data;
+
+            photoPreview.innerHTML = `<img src="${data}" alt="Captured photo">`;
+        });
+
+        document.getElementById('closeCamera').addEventListener('click', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            cameraSection.classList.add('hidden');
+            cameraBtn.classList.remove('active');
+        });
+
+        // Form submission handling
+        document.getElementById('recognitionForm').addEventListener('submit', function(e) {
+            const fileInput = document.getElementById('photo');
+            const photoData = document.getElementById('photo_data');
+            
+            if (!fileInput.files[0] && !photoData.value) {
+                e.preventDefault();
+                alert('Please upload a photo or take a picture first.');
+                return;
+            }
+            
+            recognizeBtn.innerHTML = '<i>⏳</i>Processing...';
+            recognizeBtn.disabled = true;
+        });
+    </script>
+</body>
+</html>

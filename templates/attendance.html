@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auto Mark Attendance - Face Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2f3b52;
+        }
+        .navbar {
+            background: #0f2757;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .navbar .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        .navbar .logout-btn:hover {
+            background: #c82333;
+        }
+        .container {
+            display: flex;
+            min-height: calc(100vh - 60px);
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 60px;
+            width: 220px;
+            background: #1a3a52;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+            padding: 1rem 0;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        .sidebar ul {
+            list-style: none;
+        }
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ccc;
+            text-decoration: none;
+            padding: 1rem 1.5rem;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #0f2757;
+            color: white;
+            border-left-color: #00d4ff;
+        }
+        .main-content {
+            margin-left: 220px;
+            padding: 2rem;
+            flex: 1;
+        }
+        .header {
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            color: #0f2757;
+            margin-bottom: 0.5rem;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+            border-top: 4px solid #0f2757;
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #0f2757;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+        }
+        .card h3 {
+            color: #0f2757;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #0f2757;
+        }
+        #videoContainer {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        #video {
+            width: 100%;
+            height: 400px;
+            display: block;
+        }
+        canvas {
+            display: none;
+        }
+        .camera-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        .btn-primary {
+            background: #28a745;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #218838;
+        }
+        .btn-primary:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #c82333;
+        }
+        .status {
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        .status.idle {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        .status.detecting {
+            background: #fff3cd;
+            color: #856404;
+            animation: pulse 1s infinite;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .matched-student {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-top: 1rem;
+        }
+        .matched-student .name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #155724;
+            margin-bottom: 0.5rem;
+        }
+        .matched-student .roll {
+            color: #666;
+            font-size: 0.95rem;
+        }
+        .matched-student .confidence {
+            color: #28a745;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .attendance-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            border-left: 4px solid #28a745;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .student-name {
+            font-weight: 600;
+            color: #0f2757;
+        }
+        .student-roll {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 0.2rem;
+        }
+        .time {
+            font-size: 0.85rem;
+            color: #999;
+        }
+        .badge {
+            background: #28a745;
+            color: white;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 2rem 1rem;
+        }
+        .confidence-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        .confidence-fill {
+            background: #28a745;
+            height: 100%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>📚 Student Management System</h1>
+        <div class="user-info">
+            <span>Welcome, {{ current_user.username }}</span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <ul>
+                <li><a href="/"><i>🏠</i>Dashboard</a></li>
+                <li><a href="/students"><i>👥</i>Students</a></li>
+                <li><a href="/add_student"><i>➕</i>Add Student</a></li>
+                <li><a href="/search"><i>🔍</i>Search</a></li>
+                <li><a href="/face_recognition"><i>👤</i>Face Detection</a></li>
+                <li><a href="/attendance" class="active"><i>📋</i>Mark Attendance</a></li>
+                <li><a href="/attendance_report"><i>📊</i>Attendance Report</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1>🎥 Auto Face Detection Attendance</h1>
+                <p>Camera will automatically detect and mark attendance for students</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalStudents">0</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="markedPresent">0</div>
+                    <div class="stat-label">Present Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="markedAbsent">0</div>
+                    <div class="stat-label">Absent Today</div>
+                </div>
+            </div>
+
+            <div class="content-grid">
+                <!-- Camera Section -->
+                <div class="card">
+                    <h3>📷 Live Camera Feed</h3>
+                    
+                    <div id="videoContainer">
+                        <video id="video" autoplay playsinline></video>
+                        <canvas id="canvas" width="640" height="480"></canvas>
+                    </div>
+
+                    <div class="status idle" id="status">
+                        🎥 Camera is ready - Start detection
+                    </div>
+
+                    <div class="camera-controls">
+                        <button class="btn btn-primary" id="startBtn" onclick="startCamera()">▶️ Start</button>
+                        <button class="btn btn-secondary" id="stopBtn" onclick="stopCamera()" disabled>⏹️ Stop</button>
+                    </div>
+
+                    <div id="matchedResult"></div>
+                </div>
+
+                <!-- Attendance List -->
+                <div class="card">
+                    <h3>✓ Attendance Marked Today</h3>
+                    
+                    <div class="attendance-list" id="attendanceList">
+                        <div class="empty-state">
+                            <p>⏳ Waiting for faces to be detected...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let isDetecting = false;
+        let detectionInterval = null;
+        let markedStudents = new Set();
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480, facingMode: 'user' }
+                });
+                video.srcObject = stream;
+                
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('status').className = 'status detecting';
+                document.getElementById('status').innerHTML = '🔍 Detecting faces...';
+                
+                isDetecting = true;
+                
+                // Start detection every 2 seconds
+                detectionInterval = setInterval(captureAndDetect, 2000);
+                
+                // Load initial stats
+                loadStats();
+            } catch (err) {
+                alert('Error accessing camera: ' + err.message);
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+            }
+            
+            isDetecting = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('status').className = 'status idle';
+            document.getElementById('status').innerHTML = '⏹️ Camera stopped';
+        }
+
+        function captureAndDetect() {
+            if (!video.videoWidth || !video.videoHeight) return;
+            
+            // Draw current frame to canvas
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Convert canvas to base64
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Send to server for detection
+            fetch('/auto_detect_face', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ photo_data: imageData })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.student) {
+                    if (!markedStudents.has(data.student.roll)) {
+                        markedStudents.add(data.student.roll);
+                        addToAttendanceList(data.student, data.confidence);
+                        loadStats();
+                    }
+                    
+                    showMatchedStudent(data.student, data.confidence);
+                    document.getElementById('status').className = 'status success';
+                    document.getElementById('status').innerHTML = '✓ ' + data.message;
+                } else if (data.already_marked) {
+                    document.getElementById('status').className = 'status success';
+                    document.getElementById('status').innerHTML = '✓ ' + data.message;
+                } else {
+                    document.getElementById('status').className = 'status idle';
+                    document.getElementById('status').innerHTML = '🔍 Detecting faces...';
+                }
+            })
+            .catch(err => {
+                console.error('Detection error:', err);
+                document.getElementById('status').className = 'status error';
+                document.getElementById('status').innerHTML = '❌ Detection error';
+            });
+        }
+
+        function addToAttendanceList(student, confidence) {
+            const list = document.getElementById('attendanceList');
+            
+            if (list.querySelector('.empty-state')) {
+                list.innerHTML = '';
+            }
+            
+            const time = new Date().toLocaleTimeString();
+            const item = document.createElement('div');
+            item.className = 'student-item';
+            item.innerHTML = `
+                <div>
+                    <div class="student-name">${student.name}</div>
+                    <div class="student-roll">Roll: ${student.roll}</div>
+                    <div class="time">${time}</div>
+                </div>
+                <span class="badge">✓ Present</span>
+            `;
+            
+            list.insertBefore(item, list.firstChild);
+        }
+
+        function showMatchedStudent(student, confidence) {
+            const resultDiv = document.querySelector('#matchedResult') || 
+                             document.createElement('div');
+            resultDiv.id = 'matchedResult';
+            resultDiv.innerHTML = `
+                <div class="matched-student">
+                    <div class="name">✓ ${student.name}</div>
+                    <div class="roll">Roll: ${student.roll}</div>
+                    <div class="confidence">Confidence: ${(confidence * 100).toFixed(1)}%</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${confidence * 100}%"></div>
+                    </div>
+                </div>
+            `;
+            
+            if (!document.querySelector('#matchedResult')) {
+                document.querySelector('[id="videoContainer"]').parentElement.appendChild(resultDiv);
+            }
+            
+            // Clear after 3 seconds
+            setTimeout(() => {
+                resultDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        async function loadStats() {
+            try {
+                // Get today's attendance
+                const response = await fetch(window.location.href);
+                const html = await response.text();
+                
+                // Count from the markedStudents set
+                const totalStudents = parseInt(document.getElementById('totalStudents').textContent) || 0;
+                const markedCount = markedStudents.size;
+                
+                document.getElementById('markedPresent').textContent = markedCount;
+                document.getElementById('markedAbsent').textContent = Math.max(0, totalStudents - markedCount);
+            } catch (err) {
+                console.error('Error loading stats:', err);
+            }
+        }
+
+        // Load initial stats and start camera automatically on page load
+        window.addEventListener('load', () => {
+            // Fetch total students from server
+            fetch('/students')
+                .then(res => res.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const count = doc.querySelectorAll('[data-roll]').length || 
+                                 document.querySelectorAll('.student-item').length || 0;
+                    document.getElementById('totalStudents').textContent = count;
+                    document.getElementById('markedAbsent').textContent = count;
+                })
+                .catch(err => console.error('Error loading students:', err));
+
+            // auto-start camera to reduce user clicks
+            startCamera();
+        });
+
+        // Stop camera when page is closed
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
+        });
+    </script>
+</body>
+</html>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2f3b52;
+        }
+        .navbar {
+            background: #0f2757;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .navbar .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        .navbar .logout-btn:hover {
+            background: #c82333;
+        }
+        .container {
+            display: flex;
+            min-height: calc(100vh - 60px);
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 60px;
+            width: 220px;
+            background: #1a3a52;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+            padding: 1rem 0;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        .sidebar ul {
+            list-style: none;
+        }
+        .sidebar li {
+            margin: 0;
+        }
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ccc;
+            text-decoration: none;
+            padding: 1rem 1.5rem;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #0f2757;
+            color: white;
+            border-left-color: #00d4ff;
+        }
+        .main-content {
+            margin-left: 220px;
+            padding: 2rem;
+            flex: 1;
+            width: calc(100% - 220px);
+        }
+        .attendance-header {
+            margin-bottom: 2rem;
+        }
+        .attendance-header h1 {
+            color: #0f2757;
+            margin-bottom: 0.5rem;
+        }
+        .attendance-header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        .attendance-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .date-info {
+            background: #e3f2fd;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            border-left: 4px solid #2196f3;
+        }
+        .date-info p {
+            color: #0f2757;
+            font-weight: 500;
+        }
+        .upload-section {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            background: #f8f9fa;
+        }
+        .upload-section h3 {
+            color: #0f2757;
+            margin-bottom: 1rem;
+        }
+        .upload-options {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .upload-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+        .upload-btn:hover {
+            background: #5a6268;
+        }
+        .upload-btn.active {
+            background: #0f2757;
+        }
+        .file-upload-section,
+        .student-select-section {
+            margin-top: 1rem;
+        }
+        #fileInput {
+            display: none;
+        }
+        .student-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        .submit-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+            width: 100%;
+        }
+        .submit-btn:hover {
+            background: #218838;
+        }
+        .submit-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .message {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .attendance-list {
+            margin-top: 2rem;
+        }
+        .attendance-list h3 {
+            color: #0f2757;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #0f2757;
+        }
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            border-left: 4px solid #ddd;
+        }
+        .student-item.marked {
+            background: #d4edda;
+            border-left-color: #28a745;
+        }
+        .student-info {
+            flex: 1;
+        }
+        .student-name {
+            font-weight: 600;
+            color: #0f2757;
+        }
+        .student-roll {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .status-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-present {
+            background: #28a745;
+            color: white;
+        }
+        .status-absent {
+            background: #dc3545;
+            color: white;
+        }
+        .alert-link {
+            color: #0f2757;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 1rem;
+            display: inline-block;
+        }
+        .alert-link:hover {
+            text-decoration: underline;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #0f2757;
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #0f2757;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>📚 Student Management System</h1>
+        <div class="user-info">
+            <span>Welcome, {{ current_user.username }}</span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <ul>
+                <li><a href="/"><i>🏠</i>Dashboard</a></li>
+                <li><a href="/students"><i>👥</i>Students</a></li>
+                <li><a href="/add_student"><i>➕</i>Add Student</a></li>
+                <li><a href="/search"><i>🔍</i>Search</a></li>
+                <li><a href="/face_recognition"><i>👤</i>Face Detection</a></li>
+                <li><a href="/attendance" class="active"><i>📋</i>Mark Attendance</a></li>
+                <li><a href="/attendance_report"><i>📊</i>Attendance Report</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <div class="attendance-header">
+                <h1>📋 Mark Attendance</h1>
+                <p>Upload a photo to detect face and mark attendance for today</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="message {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number">{{ marked_rolls|length }}</div>
+                    <div class="stat-label">Present Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ students|length - marked_rolls|length }}</div>
+                    <div class="stat-label">Absent Today</div>
+                </div>
+            </div>
+
+            <div class="attendance-card">
+                <div class="date-info">
+                    <p>📅 Date: {{ today }}</p>
+                </div>
+
+                <form action="/attendance" method="POST" enctype="multipart/form-data" id="attendanceForm">
+                    <div class="student-select-section">
+                        <label for="studentSelect"><strong>Select Student:</strong></label>
+                        <select id="studentSelect" name="roll" class="student-select" required>
+                            <option value="">-- Choose a student --</option>
+                            {% for student in students %}
+                                {% if student.Roll|string not in marked_rolls %}
+                                    <option value="{{ student.Roll }}">{{ student.Name }} ({{ student.Roll }})</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        <small style="color: #666;">Only unremarked students are shown</small>
+                    </div>
+
+                    <div class="upload-section">
+                        <h3>📸 Upload Student Photo for Attendance</h3>
+                        <p style="color: #666; margin-bottom: 1rem;">Upload or capture a photo to verify face and mark attendance</p>
+                        
+                        <div class="upload-options">
+                            <button type="button" class="upload-btn active" onclick="switchUploadMethod('file')">📁 Upload File</button>
+                            <button type="button" class="upload-btn" onclick="switchUploadMethod('camera')">📷 Use Camera</button>
+                        </div>
+
+                        <div class="file-upload-section" id="fileSection">
+                            <input type="file" id="fileInput" name="photo" accept="image/*" onchange="previewFile()">
+                            <button type="button" class="upload-btn" onclick="document.getElementById('fileInput').click()">Choose Photo</button>
+                            <p id="fileName" style="margin-top: 0.5rem; color: #666;"></p>
+                        </div>
+
+                        <div class="camera-section" id="cameraSection" style="display: none;">
+                            <video id="video" width="320" height="240" style="border-radius: 8px; margin-bottom: 1rem;"></video><br>
+                            <button type="button" class="upload-btn" onclick="startCamera()">Start Camera</button>
+                            <button type="button" class="upload-btn" onclick="capturePhoto()">Capture Photo</button>
+                            <button type="button" class="upload-btn" onclick="stopCamera()">Stop Camera</button>
+                            <canvas id="canvas" width="320" height="240" style="display: none;"></canvas>
+                            <p id="cameraStatus" style="margin-top: 0.5rem; color: #666;"></p>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">✓ Mark Attendance</button>
+                </form>
+            </div>
+
+            <div class="attendance-card attendance-list">
+                <h3>Today's Attendance Status</h3>
+                
+                {% if marked_rolls %}
+                    <h4 style="color: #28a745; margin: 1rem 0 0.5rem 0;">✓ Present</h4>
+                    {% for student in students %}
+                        {% if student.Roll|string in marked_rolls %}
+                            <div class="student-item marked">
+                                <div class="student-info">
+                                    <div class="student-name">{{ student.Name }}</div>
+                                    <div class="student-roll">Roll: {{ student.Roll }}</div>
+                                </div>
+                                <span class="status-badge status-present">Present</span>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                {% set absent_count = students|length - marked_rolls|length %}
+                {% if absent_count > 0 %}
+                    <h4 style="color: #dc3545; margin: 1.5rem 0 0.5rem 0;">✗ Absent</h4>
+                    {% for student in students %}
+                        {% if student.Roll|string not in marked_rolls %}
+                            <div class="student-item">
+                                <div class="student-info">
+                                    <div class="student-name">{{ student.Name }}</div>
+                                    <div class="student-roll">Roll: {{ student.Roll }}</div>
+                                </div>
+                                <span class="status-badge status-absent">Absent</span>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <a href="/attendance_report" class="alert-link">📊 View Attendance Reports</a>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+
+        function switchUploadMethod(method) {
+            const fileSection = document.getElementById('fileSection');
+            const cameraSection = document.getElementById('cameraSection');
+            const buttons = document.querySelectorAll('.upload-options .upload-btn');
+
+            buttons.forEach((btn, i) => {
+                btn.classList.remove('active');
+                if ((i === 0 && method === 'file') || (i === 1 && method === 'camera')) {
+                    btn.classList.add('active');
+                }
+            });
+
+            if (method === 'file') {
+                fileSection.style.display = 'block';
+                cameraSection.style.display = 'none';
+                stopCamera();
+            } else {
+                fileSection.style.display = 'none';
+                cameraSection.style.display = 'block';
+            }
+        }
+
+        function previewFile() {
+            const fileInput = document.getElementById('fileInput');
+            const fileName = document.getElementById('fileName');
+            if (fileInput.files.length > 0) {
+                fileName.textContent = '✓ ' + fileInput.files[0].name;
+            }
+        }
+
+        async function startCamera() {
+            const video = document.getElementById('video');
+            const cameraStatus = document.getElementById('cameraStatus');
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                cameraStatus.textContent = 'Camera is active';
+            } catch (err) {
+                cameraStatus.textContent = 'Error accessing camera: ' + err.message;
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(blob => {
+                const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                document.getElementById('fileInput').files = dataTransfer.files;
+                document.getElementById('cameraStatus').textContent = '✓ Photo captured. Ready to submit.';
+            }, 'image/jpeg');
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+        }
+
+        document.getElementById('attendanceForm').onsubmit = function(e) {
+            e.preventDefault();
+            const studentSelect = document.getElementById('studentSelect');
+            const fileInput = document.getElementById('fileInput');
+
+            if (!studentSelect.value) {
+                alert('Please select a student');
+                return;
+            }
+
+            if (!fileInput.files.length) {
+                alert('Please upload a photo');
+                return;
+            }
+
+            this.submit();
+        };
+    </script>
+</body>
+</html>

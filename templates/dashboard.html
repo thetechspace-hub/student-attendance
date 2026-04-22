@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Student Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2f3b52;
+        }
+        .navbar {
+            background: #0f2757;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .navbar .user-info span {
+            font-weight: 500;
+        }
+        .navbar .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        .navbar .logout-btn:hover {
+            background: #c82333;
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 80px;
+            width: 250px;
+            height: calc(100vh - 80px);
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 2rem 0;
+        }
+        .sidebar nav ul {
+            list-style: none;
+        }
+        .sidebar nav ul li {
+            margin: 0.5rem 0;
+        }
+        .sidebar nav ul li a {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            color: #2f3b52;
+            text-decoration: none;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .sidebar nav ul li a:hover,
+        .sidebar nav ul li a.active {
+            background: #e3f2fd;
+            color: #0f2757;
+            border-right: 4px solid #0f2757;
+        }
+        .sidebar nav ul li a i {
+            margin-right: 1rem;
+            font-size: 1.2rem;
+            width: 20px;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+        }
+        .welcome-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .welcome-section h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .welcome-section p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-card .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.8;
+        }
+        .stat-card h3 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            color: #0f2757;
+        }
+        .stat-card p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        .recent-students {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .recent-students h2 {
+            color: #0f2757;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e3f2fd;
+            padding-bottom: 0.5rem;
+        }
+        .student-list {
+            display: grid;
+            gap: 1rem;
+        }
+        .student-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        .student-item:hover {
+            background: #e3f2fd;
+        }
+        .student-photo {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 1rem;
+            border: 2px solid #ddd;
+        }
+        .student-info h4 {
+            margin: 0;
+            color: #0f2757;
+        }
+        .student-info p {
+            margin: 0.2rem 0;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .no-photo {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            color: #666;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <h1>📚 Student Management System</h1>
+        <div class="user-info">
+            <span>Welcome, {{ current_user.username }}!</span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <nav>
+            <ul>
+                <li><a href="/" class="active"><i>🏠</i>Dashboard</a></li>
+                <li><a href="/students"><i>👥</i>View Students</a></li>
+                <li><a href="/add_student"><i>➕</i>Add Student</a></li>
+                <li><a href="/search"><i>🔍</i>Search Student</a></li>
+                <li><a href="/face_recognition"><i>👤</i>Face Detection</a></li>
+                <li><a href="/attendance"><i>📋</i>Mark Attendance</a></li>
+                <li><a href="/attendance_report"><i>📊</i>Attendance Report</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Welcome Section -->
+        <div class="welcome-section">
+            <h1>Welcome to Student Management System</h1>
+            <p>Manage your student records efficiently with our comprehensive system.</p>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="icon">👥</div>
+                <h3>{{ total_students }}</h3>
+                <p>Total Students</p>
+            </div>
+            <div class="stat-card">
+                <div class="icon">📸</div>
+                <h3>{{ students_with_photos }}</h3>
+                <p>Students with Photos</p>
+            </div>
+            <div class="stat-card">
+                <div class="icon">📊</div>
+                <h3>{{ "%.1f"|format(students_with_photos/total_students*100 if total_students > 0 else 0) }}%</h3>
+                <!-- <h3>{{ "%.1f"|format(students_with_photos/total_students*100 if total_students > 0 else 0) }}%</h3> -->
+                <p>Photo Completion Rate</p>
+            </div>
+        </div>
+
+        <!-- Recent Students -->
+        <div class="recent-students">
+            <h2>Recent Students</h2>
+            <div class="student-list">
+                {% if students %}
+                    {% for student in students[:5] %}
+                    <div class="student-item">
+                        {% if student.photo_path %}
+                            <img src="/static/photos/{{ student.photo_path }}" alt="{{ student.name }}" class="student-photo">
+                        {% else %}
+                            <div class="no-photo">👤</div>
+                        {% endif %}
+                        <div class="student-info">
+                            <h4>{{ student.name }}</h4>
+                            <p>Roll: {{ student.roll_no }} | Father: {{ student.father_name }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="text-align: center; color: #666; padding: 2rem;">No students added yet. <a href="/add_student" style="color: #0f2757;">Add your first student</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

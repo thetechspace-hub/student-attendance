@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Student - Student Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2f3b52;
+        }
+        .navbar {
+            background: #0f2757;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .navbar .user-info span {
+            font-weight: 500;
+        }
+        .navbar .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        .navbar .logout-btn:hover {
+            background: #c82333;
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 80px;
+            width: 250px;
+            height: calc(100vh - 80px);
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 2rem 0;
+        }
+        .sidebar nav ul {
+            list-style: none;
+        }
+        .sidebar nav ul li {
+            margin: 0.5rem 0;
+        }
+        .sidebar nav ul li a {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            color: #2f3b52;
+            text-decoration: none;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .sidebar nav ul li a:hover {
+            background: #e3f2fd;
+            color: #0f2757;
+            border-right: 4px solid #0f2757;
+        }
+        .sidebar nav ul li a i {
+            margin-right: 1rem;
+            font-size: 1.2rem;
+            width: 20px;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+        }
+        .form-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .form-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .form-header h1 {
+            color: #0f2757;
+            margin-bottom: 0.5rem;
+        }
+        .form-header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        .form-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+        }
+        .current-photo {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .current-photo img {
+            max-width: 150px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #0f2757;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        .form-group input[type="text"]:focus,
+        .form-group input[type="file"]:focus {
+            outline: none;
+            border-color: #0f2757;
+            box-shadow: 0 0 0 3px rgba(15, 39, 87, 0.1);
+        }
+        .photo-section {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            background: #f8f9fa;
+        }
+        .photo-section h3 {
+            color: #0f2757;
+            margin-bottom: 1rem;
+        }
+        .photo-options {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .photo-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+        .photo-btn:hover {
+            background: #5a6268;
+        }
+        .photo-btn.active {
+            background: #0f2757;
+        }
+        .camera-section,
+        .upload-section {
+            margin-top: 1rem;
+        }
+        .camera-section video,
+        .camera-section canvas {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            max-width: 100%;
+            height: auto;
+        }
+        .photo-preview {
+            margin-top: 1rem;
+            text-align: center;
+        }
+        .photo-preview img {
+            max-width: 200px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+        .btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+            min-width: 150px;
+            justify-content: center;
+        }
+        .btn-primary {
+            background: #0f2757;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0a1f4a;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <h1>📚 Student Management System</h1>
+        <div class="user-info">
+            <span>Welcome, {{ current_user.username }}!</span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <nav>
+            <ul>
+                <li><a href="/"><i>🏠</i>Dashboard</a></li>
+                <li><a href="/students"><i>👥</i>View Students</a></li>
+                <li><a href="/add_student"><i>➕</i>Add Student</a></li>
+                <li><a href="/search"><i>🔍</i>Search Student</a></li>
+                <li><a href="/face_recognition"><i>👤</i>Face Detection</a></li>
+                <li><a href="/attendance"><i>📋</i>Mark Attendance</a></li>
+                <li><a href="/attendance_report"><i>📊</i>Attendance Report</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="form-container">
+            <div class="form-header">
+                <h1>Edit Student</h1>
+                <p>Update the student information below.</p>
+            </div>
+
+            <div class="form-card">
+                <form action="/edit/{{ student.Roll }}" method="POST" enctype="multipart/form-data" id="editStudentForm">
+                    <input type="hidden" name="original_roll" value="{{ student.Roll }}">
+
+                    <!-- Current Photo Display -->
+                    {% if student.Photo %}
+                    <div class="current-photo">
+                        <h3>Current Photo</h3>
+                        <img src="/static/photos/{{ student.Photo }}" alt="Current photo">
+                    </div>
+                    {% endif %}
+
+                    <div class="form-group">
+                        <label for="name">Student Name *</label>
+                        <input type="text" id="name" name="name" value="{{ student.Name }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="roll">Roll Number *</label>
+                        <input type="text" id="roll" name="roll" value="{{ student.Roll }}" required>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="father">Father's Name *</label>
+                            <input type="text" id="father" name="father" value="{{ student.Father }}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mother">Mother's Name *</label>
+                            <input type="text" id="mother" name="mother" value="{{ student.Mother }}" required>
+                        </div>
+                    </div>
+
+                    <!-- Photo Section -->
+                    <div class="photo-section">
+                        <h3>📸 Update Photo (Optional)</h3>
+                        <div class="photo-options">
+                            <button type="button" class="photo-btn" id="uploadBtn">📁 Upload File</button>
+                            <button type="button" class="photo-btn" id="cameraBtn">📷 Use Camera</button>
+                        </div>
+
+                        <div class="upload-section hidden">
+                            <input type="file" id="photo" name="photo" accept="image/*">
+                        </div>
+
+                        <div class="camera-section hidden">
+                            <video id="cameraStream" width="320" height="240" autoplay style="display: block;"></video>
+                            <canvas id="cameraCapture" width="320" height="240" style="display: none;"></canvas>
+                            <br>
+                            <button type="button" class="photo-btn" id="takePhoto">📸 Take Photo</button>
+                            <button type="button" class="photo-btn" id="closeCamera">❌ Close Camera</button>
+                        </div>
+
+                        <input type="hidden" name="photo_data" id="photo_data">
+                        <div class="photo-preview" id="photoPreview"></div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i>💾</i>Update Student
+                        </button>
+                        <a href="/students" class="btn btn-secondary">
+                            <i>❌</i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Photo upload/camera functionality
+        const uploadBtn = document.getElementById('uploadBtn');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const uploadSection = document.querySelector('.upload-section');
+        const cameraSection = document.querySelector('.camera-section');
+        const video = document.getElementById('cameraStream');
+        const canvas = document.getElementById('cameraCapture');
+        const photoDataInput = document.getElementById('photo_data');
+        const photoPreview = document.getElementById('photoPreview');
+        let stream;
+
+        uploadBtn.addEventListener('click', () => {
+            uploadBtn.classList.add('active');
+            cameraBtn.classList.remove('active');
+            uploadSection.classList.remove('hidden');
+            cameraSection.classList.add('hidden');
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+        });
+
+        cameraBtn.addEventListener('click', async () => {
+            cameraBtn.classList.add('active');
+            uploadBtn.classList.remove('active');
+            cameraSection.classList.remove('hidden');
+            uploadSection.classList.add('hidden');
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+                video.srcObject = stream;
+            } catch (err) {
+                alert('Camera access denied or unavailable: ' + err.message);
+            }
+        });
+
+        document.getElementById('takePhoto').addEventListener('click', () => {
+            if (!stream) {
+                alert('Open the camera first.');
+                return;
+            }
+
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const data = canvas.toDataURL('image/jpeg', 0.9);
+            photoDataInput.value = data;
+
+            photoPreview.innerHTML = `<img src="${data}" alt="Captured photo">`;
+        });
+
+        document.getElementById('closeCamera').addEventListener('click', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            cameraSection.classList.add('hidden');
+            cameraBtn.classList.remove('active');
+        });
+    </script>
+</body>
+</html>
+<body>
+<div class="container">
+
+<h2>Edit Student</h2>
+
+<form action="/edit/{{ student.Roll }}" method="POST" enctype="multipart/form-data" id="editStudentForm">
+    <input type="hidden" name="original_roll" value="{{ student.Roll }}">
+    <input type="hidden" name="photo_data" id="photo_data">
+
+    <input type="text" name="name" placeholder="Student Name" value="{{ student.Name }}" required>
+    <p>
+        {% if student.Photo %}
+            <img src="/static/photos/{{ student.Photo }}" alt="{{ student.Name }}" width="70" height="70"><br>
+            Current image: {{ student.Photo }}
+        {% else %}
+            No current image
+        {% endif %}
+    </p>
+    <input type="file" name="photo" accept="image/*" capture="environment">
+    <div>
+        <button type="button" id="openCamera">Open Camera</button>
+        <button type="button" id="takePhoto">Take Photo</button>
+        <button type="button" id="closeCamera">Close Camera</button>
+    </div>
+    <video id="cameraStream" width="240" height="180" autoplay style="display:none; border:1px solid #ccc;"></video>
+    <canvas id="cameraCapture" width="240" height="180" style="display:none;"></canvas>
+    <div id="cameraPreview"></div>
+    <input type="text" name="roll" placeholder="Roll No" value="{{ student.Roll }}" required>
+    <input type="text" name="father" placeholder="Father Name" value="{{ student.Father }}" required>
+    <input type="text" name="mother" placeholder="Mother Name" value="{{ student.Mother }}" required>
+
+    <button type="submit">Save Changes</button>
+</form>
+
+<p><a href="/">Back to list</a></p>
+</div>
+
+<script>
+const videoE = document.getElementById('cameraStream');
+const canvasE = document.getElementById('cameraCapture');
+const photoDataInputE = document.getElementById('photo_data');
+const previewE = document.getElementById('cameraPreview');
+let streamE;
+
+document.getElementById('openCamera').addEventListener('click', async () => {
+    try {
+        streamE = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        videoE.srcObject = streamE;
+        videoE.style.display = 'block';
+    } catch (err) {
+        alert('Camera access denied or unavailable: ' + err.message);
+    }
+});
+
+document.getElementById('takePhoto').addEventListener('click', () => {
+    if (!streamE) {
+        alert('Open the camera first.');
+        return;
+    }
+    canvasE.getContext('2d').drawImage(videoE, 0, 0, canvasE.width, canvasE.height);
+    const data = canvasE.toDataURL('image/jpeg', 0.9);
+    photoDataInputE.value = data;
+    previewE.innerHTML = `<img src="${data}" width="120" height="90" alt="Snapshot">`;
+});
+
+document.getElementById('closeCamera').addEventListener('click', () => {
+    if (streamE) {
+        streamE.getTracks().forEach(track => track.stop());
+        streamE = null;
+    }
+    videoE.style.display = 'none';
+});
+</script>
+
+</body>
+</html>

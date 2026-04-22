@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2f3b52;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border-radius: 12px;
+            padding: 20px 25px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #0f2757;
+        }
+        form input[type="text"], form input[type="file"], form input[type="hidden"] {
+            width: calc(33.333% - 12px);
+            margin: 5px 6px;
+            padding: 10px 12px;
+            border: 1px solid #b8c1d6;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+        form input[type="text"]:focus, form input[type="file"]:focus {
+            border-color: #6f8ecf;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(111,142,207,0.2);
+        }
+        button, input[type="submit"] {
+            background: #3e72ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin: 8px 4px;
+            cursor: pointer;
+            transition: all .2s ease-in-out;
+            font-weight: 600;
+        }
+        button:hover, input[type="submit"]:hover {
+            background: #275cee;
+            transform: translateY(-1px);
+        }
+        .inline-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0 15px;
+        }
+        .camera-box, .table-box {
+            margin-bottom: 25px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            overflow-x: auto;
+        }
+        table th, table td {
+            border: 1px solid #d4d9e7;
+            padding: 10px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        table th {
+            background: #f0f4ff;
+            color: #1a335f;
+        }
+        table tr:nth-child(even) {background: #f9fbff;}
+        table tr:hover {background: #eef4ff;}
+        img {
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        a {
+            color: #3e72ff;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        a:hover {text-decoration: underline;}
+        .small {font-size: 0.9rem; color: #58677f;}
+
+        .btn-link {
+            display: inline-block;
+            text-decoration: none;
+            background: #3e72ff;
+            color: white;
+            padding: 7px 12px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .btn-link:hover {
+            background: #275cee;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+<h2>Student Management System</h2>
+<p>Welcome, {{ current_user.username }}! <a href="/logout" style="float:right;">Logout</a></p>
+
+<h2>Add Student</h2>
+
+<form action="/add" method="POST" enctype="multipart/form-data" id="addStudentForm">
+    <input type="text" name="name" placeholder="Student Name" required>
+    <input type="file" name="photo" accept="image/*" capture="environment">
+    <input type="hidden" name="photo_data" id="photo_data">
+    <div>
+        <button type="button" id="openCamera">Open Camera</button>
+        <button type="button" id="takePhoto">Take Photo</button>
+        <button type="button" id="closeCamera">Close Camera</button>
+    </div>
+    <video id="cameraStream" width="240" height="180" autoplay style="display:none; border:1px solid #ccc;"></video>
+    <canvas id="cameraCapture" width="240" height="180" style="display:none;"></canvas>
+    <div id="cameraPreview"></div>
+    <input type="text" name="roll" placeholder="Roll No" required>
+    <input type="text" name="father" placeholder="Father Name" required>
+    <input type="text" name="mother" placeholder="Mother Name" required>
+
+    <button type="submit">Add Student</button>
+</form>
+
+<hr>
+
+<h2>Delete Student</h2>
+
+<form action="/delete" method="POST">
+    <input type="text" name="roll" placeholder="Enter Roll No to Delete" required>
+    <button type="submit">Delete Student</button>
+</form>
+
+<hr>
+
+<h2>Search Student</h2>
+
+<form action="/search" method="POST">
+    <input type="text" name="roll" placeholder="Enter Roll No to Search" required>
+    <button type="submit">Search Student</button>
+</form>
+
+<hr>
+
+<h2>Student Records</h2>
+
+<table border="1">
+<tr>
+<th>Name</th>
+<th>Photo</th>
+<th>Roll</th>
+<th>Father</th>
+<th>Mother</th>
+<th>Actions</th>
+</tr>
+
+{% for row in data %}
+<tr>
+<td>{{ row.Name }}</td>
+<td>
+    {% if row.Photo %}
+        <img src="/static/photos/{{ row.Photo }}" alt="{{ row.Name }}" width="70" height="70">
+    {% else %}
+        No image
+    {% endif %}
+</td>
+<td>{{ row.Roll }}</td>
+<td>{{ row.Father }}</td>
+<td>{{ row.Mother }}</td>
+<td>
+    <a href="/edit/{{ row.Roll }}" class="btn-link">Edit</a>
+    <form action="/delete" method="POST" style="display:inline; margin:0;">
+        <input type="hidden" name="roll" value="{{ row.Roll }}">
+        <button type="submit" class="btn-link" style="background:#f45454; margin-left:5px;">Delete</button>
+    </form>
+</td>
+</tr>
+{% endfor %}
+
+</table>
+</div>
+
+<script>
+const video = document.getElementById('cameraStream');
+const canvas = document.getElementById('cameraCapture');
+const photoDataInput = document.getElementById('photo_data');
+const preview = document.getElementById('cameraPreview');
+let stream;
+
+document.getElementById('openCamera').addEventListener('click', async () => {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = stream;
+        video.style.display = 'block';
+    } catch (err) {
+        alert('Camera access denied or unavailable: ' + err.message);
+    }
+});
+
+document.getElementById('takePhoto').addEventListener('click', () => {
+    if (!stream) {
+        alert('Open the camera first.');
+        return;
+    }
+
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL('image/jpeg', 0.9);
+    photoDataInput.value = data;
+
+    preview.innerHTML = `<img src="${data}" width="120" height="90" alt="Snapshot">`;
+});
+
+document.getElementById('closeCamera').addEventListener('click', () => {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+    video.style.display = 'none';
+});
+</script>
+
+</body>
+</html>

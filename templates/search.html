@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Search Student - Student Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2f3b52;
+        }
+        .navbar {
+            background: #0f2757;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .navbar .user-info span {
+            font-weight: 500;
+        }
+        .navbar .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+        .navbar .logout-btn:hover {
+            background: #c82333;
+        }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 80px;
+            width: 250px;
+            height: calc(100vh - 80px);
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 2rem 0;
+        }
+        .sidebar nav ul {
+            list-style: none;
+        }
+        .sidebar nav ul li {
+            margin: 0.5rem 0;
+        }
+        .sidebar nav ul li a {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            color: #2f3b52;
+            text-decoration: none;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .sidebar nav ul li a:hover,
+        .sidebar nav ul li a.active {
+            background: #e3f2fd;
+            color: #0f2757;
+            border-right: 4px solid #0f2757;
+        }
+        .sidebar nav ul li a i {
+            margin-right: 1rem;
+            font-size: 1.2rem;
+            width: 20px;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+        }
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .search-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .search-header h1 {
+            color: #0f2757;
+            margin-bottom: 0.5rem;
+        }
+        .search-header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        .search-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+        }
+        .search-form {
+            margin-bottom: 2rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #0f2757;
+        }
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        .form-group input[type="text"]:focus {
+            outline: none;
+            border-color: #0f2757;
+            box-shadow: 0 0 0 3px rgba(15, 39, 87, 0.1);
+        }
+        .btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #0f2757;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0a1f4a;
+            transform: translateY(-2px);
+        }
+        .student-result {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            border-left: 4px solid #0f2757;
+        }
+        .student-result h3 {
+            color: #0f2757;
+            margin-bottom: 1rem;
+        }
+        .student-photo {
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            object-fit: cover;
+            float: right;
+            margin-left: 1rem;
+            border: 2px solid #ddd;
+        }
+        .student-details p {
+            margin: 0.5rem 0;
+            color: #666;
+        }
+        .no-result {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+        .no-result h3 {
+            color: #0f2757;
+            margin-bottom: 1rem;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <h1>📚 Student Management System</h1>
+        <div class="user-info">
+            <span>Welcome, {{ current_user.username }}!</span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <nav>
+            <ul>
+                <li><a href="/"><i>🏠</i>Dashboard</a></li>
+                <li><a href="/students"><i>👥</i>View Students</a></li>
+                <li><a href="/add_student"><i>➕</i>Add Student</a></li>
+                <li><a href="/search" class="active"><i>🔍</i>Search Student</a></li>
+                <li><a href="/face_recognition"><i>👤</i>Face Detection</a></li>
+                <li><a href="/attendance"><i>📋</i>Mark Attendance</a></li>
+                <li><a href="/attendance_report"><i>📊</i>Attendance Report</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="search-container">
+            <div class="search-header">
+                <h1>Search Student</h1>
+                <p>Find a student by their roll number</p>
+            </div>
+
+            <div class="search-card">
+                <form action="/search" method="POST" class="search-form">
+                    <div class="form-group">
+                        <label for="roll">Roll Number</label>
+                        <input type="text" id="roll" name="roll" placeholder="Enter roll number to search" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i>🔍</i>Search Student
+                    </button>
+                </form>
+
+                {% if error %}
+                <div class="error-message">
+                    <strong>Error:</strong> {{ error }}
+                </div>
+                {% endif %}
+
+                {% if student %}
+                <div class="student-result">
+                    <h3>Student Found</h3>
+                    {% if student.photo_path %}
+                        <img src="/static/photos/{{ student.photo_path }}" alt="{{ student.name }}" class="student-photo">
+                    {% endif %}
+                    <div class="student-details">
+                        <p><strong>Name:</strong> {{ student.name }}</p>
+                        <p><strong>Roll Number:</strong> {{ student.roll_no }}</p>
+                        <p><strong>Father:</strong> {{ student.father_name }}</p>
+                        <p><strong>Mother:</strong> {{ student.mother_name }}</p>
+                    </div>
+                    <div style="clear: both; margin-top: 1rem;">
+                        <a href="/edit/{{ student.roll_no }}" class="btn btn-primary" style="margin-right: 0.5rem;">
+                            <i>✏️</i>Edit Student
+                        </a>
+                        <a href="/students" class="btn" style="background: #6c757d; color: white;">
+                            <i>👥</i>View All Students
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
